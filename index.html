@@ -1,481 +1,143 @@
-import React, { useMemo, useState, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
-import { Badge } from "@/components/ui/badge";
-import { AlertCircle, Clock3, RotateCcw, Play, ChevronLeft, ChevronRight, Trophy, X } from "lucide-react";
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>ICT Quiz</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; background: #f4f4f4; }
+    #quiz-container { display: none; background: #fff; padding: 20px; border-radius: 8px; }
+    .question { margin-bottom: 15px; }
+    .options label { margin-right: 15px; }
+    #timer { font-weight: bold; margin-bottom: 20px; }
+    #result { margin-top: 20px; font-size: 18px; }
+    button { padding: 10px 15px; margin-top: 10px; }
+    .correct { color: green; }
+    .wrong { color: red; }
+  </style>
+</head>
+<body>
+  <h1>ICT Quiz</h1>
+  <button id="startBtn">Start Quiz</button>
 
-const QUESTION_BANK = [
-  { id: 1, question: "பிரினீஸ், அல்ப்ஸ், அப்பினைன், கஸ்பியன், கார்ப்பாதியன் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["பிரினீஸ்", "அல்ப்ஸ்", "அப்பினைன்", "கஸ்பியன்", "கார்ப்பாதியன்"], answer: 4 },
-  { id: 2, question: "அயோனியன் கடல், ஏஜியன் கடல், கரிபியன் கடல், அத்திரியாற்றிக் கடல், மத்தியதரைக் கடல் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["அயோனியன் கடல்", "ஏஜியன் கடல்", "கரிபியன் கடல்", "அத்திரியாற்றிக் கடல்", "மத்தியதரைக் கடல்"], answer: 3 },
-  { id: 3, question: "செயூஸ், அப்போலோ, அதீனா, அஃப்ரோடைட், மினேர்வா — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["செயூஸ்", "அப்போலோ", "அதீனா", "அஃப்ரோடைட்", "மினேர்வா"], answer: 5 },
-  { id: 4, question: "தேல்ஸ், அனெக்சிமாண்டர், வேர்ஜில், பைதகோரஸ், ஆர்க்கிமீடீஸ் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["தேல்ஸ்", "அனெக்சிமாண்டர்", "வேர்ஜில்", "பைதகோரஸ்", "ஆர்க்கிமீடீஸ்"], answer: 3 },
-  { id: 5, question: "பெரிக்கிளிஸ், குளோடியஸ், டயக்கிளீசியன், கொன்ஸ்ரன்ரைன், தியோடோசியஸ் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["பெரிக்கிளிஸ்", "குளோடியஸ்", "டயக்கிளீசியன்", "கொன்ஸ்ரன்ரைன்", "தியோடோசியஸ்"], answer: 1 },
-  { id: 6, question: "ஹிப்போகிரட்டீஸ், பரசெல்ஸ், மைக்கல் ஸர்வேற்றர், தோமஸ் மோர், வில்லியம் ஹார்வி — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["ஹிப்போகிரட்டீஸ்", "பரசெல்ஸ்", "மைக்கல் ஸர்வேற்றர்", "தோமஸ் மோர்", "வில்லியம் ஹார்வி"], answer: 4 },
-  { id: 7, question: "ஹெரடோற்றஸ், சோபோகிளிஸ், திசிடிடீஸ், லிபி, ரசிற்றஸ் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["ஹெரடோற்றஸ்", "சோபோகிளிஸ்", "திசிடிடீஸ்", "லிபி", "ரசிற்றஸ்"], answer: 2 },
-  { id: 8, question: "அமெரிகோ வெஸ்புக்சி, வாஸ்கோத பல்போவா, ஹெர்னாந்தோ கோட்டீஸ், பிரான்சிஸ்கோ பிசாரோ, பிரான்சிஸ் ட்ரேக் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["அமெரிகோ வெஸ்புக்சி", "வாஸ்கோத பல்போவா", "ஹெர்னாந்தோ கோட்டீஸ்", "பிரான்சிஸ்கோ பிசாரோ", "பிரான்சிஸ் ட்ரேக்"], answer: 5 },
-  { id: 9, question: "கலோன், மிராடோ, லபாயற், அபே சியேஸ், ரோபெஸ்பியர் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["கலோன்", "மிராடோ", "லபாயற்", "அபே சியேஸ்", "ரோபெஸ்பியர்"], answer: 1 },
-  { id: 10, question: "வி. ஐ லொனின், மக்சிம் கோர்க்கி, ஜோசப் ஸ்டாலின், நிகிதா குருஷ்ஷேவ், அலெக்சி கொசிஜீன் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["வி. ஐ லொனின்", "மக்சிம் கோர்க்கி", "ஜோசப் ஸ்டாலின்", "நிகிதா குருஷ்ஷேவ்", "அலெக்சி கொசிஜீன்"], answer: 2 },
-  { id: 11, question: "மர்மாரா, அஸோவ், ஏஜியன், கஸ்பியன், பசுபிக் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["மர்மாரா", "அஸோவ்", "ஏஜியன்", "கஸ்பியன்", "பசுபிக்"], answer: 5 },
-  { id: 12, question: "ஜிப்ரோல்டா நீரிணை, பொஸ்பரஸ் நீரிணை, மகலன் நீரிணை, டார்டனேல்ஸ் நீரிணை, டோவர் நீரிணை — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["ஜிப்ரோல்டா நீரிணை", "பொஸ்பரஸ் நீரிணை", "மகலன் நீரிணை", "டார்டனேல்ஸ் நீரிணை", "டோவர் நீரிணை"], answer: 3 },
-  { id: 13, question: "ஒலிம்பஸ், சமோஸ், லெஸ்போஸ், கோஸ், டெலோஸ் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["ஒலிம்பஸ்", "சமோஸ்", "லெஸ்போஸ்", "கோஸ்", "டெலோஸ்"], answer: 1 },
-  { id: 14, question: "முடியாட்சி, குழு ஆட்சி, கொடிய ஆட்சி, பேரரசு, ஜனநாயகம் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["முடியாட்சி", "குழு ஆட்சி", "கொடிய ஆட்சி", "பேரரசு", "ஜனநாயகம்"], answer: 4 },
-  { id: 15, question: "தேமோபிலிப் போர், மரதன் போர், சலாமிஸ் போர், பிளற்றியா போர், மஜென்ரா போர் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["தேமோபிலிப் போர்", "மரதன் போர்", "சலாமிஸ் போர்", "பிளற்றியா போர்", "மஜென்ரா போர்"], answer: 5 },
-  { id: 16, question: "ஓகஸ்ரஸ், ஹோரேஸ், குளோடியஸ், கலிகுலா, நீரோ — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["ஓகஸ்ரஸ்", "ஹோரேஸ்", "குளோடியஸ்", "கலிகுலா", "நீரோ"], answer: 2 },
-  { id: 17, question: "அக்கடெமி, பலேர்மோ, சலேர்னோ, பவியா, பதுவா — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["அக்கடெமி", "பலேர்மோ", "சலேர்னோ", "பவியா", "பதுவா"], answer: 1 },
-  { id: 18, question: "ஜோன் வைக்கிளிஃப், ஜோன் ஹஸ், மார்ட்டின் லூதர், இக்னேசியஸ் லொயலா, ஜோன் கல்வின் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["ஜோன் வைக்கிளிஃப்", "ஜோன் ஹஸ்", "மார்ட்டின் லூதர்", "இக்னேசியஸ் லொயலா", "ஜோன் கல்வின்"], answer: 4 },
-  { id: 19, question: "சலி, ரிச்செலியூ, மசரின், கொல்பெயர், டான்ரன் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["சலி", "ரிச்செலியூ", "மசரின்", "கொல்பெயர்", "டான்ரன்"], answer: 5 },
-  { id: 20, question: "பிரித்தானிய பொதுநலவாய அமைப்பு, UNESCO, NATO, வார்சோ உடன்படிக்கை, ஐரோப்பிய ஒன்றியம் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["பிரித்தானிய பொதுநலவாய அமைப்பு", "UNESCO", "NATO", "வார்சோ உடன்படிக்கை", "ஐரோப்பிய ஒன்றியம்"], answer: 2 },
-  { id: 21, question: "ரைபர், தேம்ஸ், டாகுஸ், விஸ்ருலா, கீல் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["ரைபர்", "தேம்ஸ்", "டாகுஸ்", "விஸ்ருலா", "கீல்"], answer: 5 },
-  { id: 22, question: "தீப்ஸ், மெகரா, மர்மார, கொரிந்த், மிலேட்டஸ் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["தீப்ஸ்", "மெகரா", "மர்மார", "கொரிந்த்", "மிலேட்டஸ்"], answer: 3 },
-  { id: 23, question: "அலெக்சாந்தர், திராயன், ஹ்ட்ரிய்யன், அன்ரொனினஸ் பியூஸ், மார்கஸ் அவூரேலியஸ் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["அலெக்சாந்தர்", "திராயன்", "ஹ்ட்ரிய்யன்", "அன்ரொனினஸ் பியூஸ்", "மார்கஸ் அவூரேலியஸ்"], answer: 1 },
-  { id: 24, question: "ஹோரஸ், ஒவிட், லிவி, ரசிற்றஸ், அலரிக் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["ஹோரஸ்", "ஒவிட்", "லிவி", "ரசிற்றஸ்", "அலரிக்"], answer: 5 },
-  { id: 25, question: "யூதர், விசிகொத்ஸ், ஒஸ்றொகொத்ஸ், ஆங்கிலோ சக்ஸன், வாண்டல்ஸ் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["யூதர்", "விசிகொத்ஸ்", "ஒஸ்றொகொத்ஸ்", "ஆங்கிலோ சக்ஸன்", "வாண்டல்ஸ்"], answer: 1 },
-  { id: 26, question: "பொலஞ்ஞா, லைஸியம், பாரிஸ், ஒக்ஸ்போர்ட், கோம்பிட்ச் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["பொலஞ்ஞா", "லைஸியம்", "பாரிஸ்", "ஒக்ஸ்போர்ட்", "கோம்பிட்ச்"], answer: 2 },
-  { id: 27, question: "கடலோடி ஹென்றி, யூலியட், லாசலே, மார்குயிற், ஹென்றி ஹட்சன் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["கடலோடி ஹென்றி", "யூலியட்", "லாசலே", "மார்குயிற்", "ஹென்றி ஹட்சன்"], answer: 1 },
-  { id: 28, question: "ஜோன் வைகிளிப், ஜோன் ஹஸ், வூல்றிச் சுவிங்கிலி, ஜோன் ரெட்சல், ஜோன் கல்வின் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["ஜோன் வைகிளிப்", "ஜோன் ஹஸ்", "வூல்றிச் சுவிங்கிலி", "ஜோன் ரெட்சல்", "ஜோன் கல்வின்"], answer: 4 },
-  { id: 29, question: "சார்ள்ஸ் ரவூன்சென்ட், ஜோர்ஜ் வஷிங்டன், ஜோன் அடம்ஸ், தோமஸ் ஜெபர்ஸன், அன்றூ ஜக்சன் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["சார்ள்ஸ் ரவூன்சென்ட்", "ஜோர்ஜ் வஷிங்டன்", "ஜோன் அடம்ஸ்", "தோமஸ் ஜெபர்ஸன்", "அன்றூ ஜக்சன்"], answer: 1 },
-  { id: 30, question: "அரபு லீக், ஐக்கிய நாடுகள் சபை, OPEC, ஐரோப்பிய பொருளாதார சமூகம், மத்திய ஒப்பந்த நாடுகள் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["அரபு லீக்", "ஐக்கிய நாடுகள் சபை", "OPEC", "ஐரோப்பிய பொருளாதார சமூகம்", "மத்திய ஒப்பந்த நாடுகள்"], answer: 2 },
-  { id: 31, question: "அசோவ், அல்ப்ஸ், அப்பினைன், காக்கோஸஸ், பிரனீஸ் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["அசோவ்", "அல்ப்ஸ்", "அப்பினைன்", "காக்கோஸஸ்", "பிரனீஸ்"], answer: 1 },
-  { id: 32, question: "சியூஸ், அதெனா, அபுறௌடைற், பொஸிடன், ஜூபிற்றர் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["சியூஸ்", "அதெனா", "அபுறௌடைற்", "பொஸிடன்", "ஜூபிற்றர்"], answer: 5 },
-  { id: 33, question: "முடியாட்சி, உயர்குடியாட்சி, கடவுள் ஆட்சி, கொடுங்கோலாட்சி, ஜனநாயகம் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["முடியாட்சி", "உயர்குடியாட்சி", "கடவுள் ஆட்சி", "கொடுங்கோலாட்சி", "ஜனநாயகம்"], answer: 3 },
-  { id: 34, question: "சோலன், சிசரோ, பிஸிஸ்றற்றஸ், கிளிஸ்தெனிஸ், பெரிக்கிளிஸ் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["சோலன்", "சிசரோ", "பிஸிஸ்றற்றஸ்", "கிளிஸ்தெனிஸ்", "பெரிக்கிளிஸ்"], answer: 2 },
-  { id: 35, question: "தேலஸ், பைதாகோரஸ், டிமோகிறிற்றஸ், டியோனிஸஸ், ஆர்க்கிமிடிஸ் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["தேலஸ்", "பைதாகோரஸ்", "டிமோகிறிற்றஸ்", "டியோனிஸஸ்", "ஆர்க்கிமிடிஸ்"], answer: 4 },
-  { id: 36, question: "பாராளுமன்றம், பிரிவு கவுன்சில், ஸ்ரேற்ஸ் ஜெனரல், றைஸ்ராக், டூமா — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["பாராளுமன்றம்", "பிரிவு கவுன்சில்", "ஸ்ரேற்ஸ் ஜெனரல்", "றைஸ்ராக்", "டூமா"], answer: 2 },
-  { id: 37, question: "திரபல்கார் போர், ஓஸ்ரலிற்ஸ் போர், மக்கென்ரோ போர், ஜெனா போர், லீப்ஸிக் போர் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["திரபல்கார் போர்", "ஓஸ்ரலிற்ஸ் போர்", "மக்கென்ரோ போர்", "ஜெனா போர்", "லீப்ஸிக் போர்"], answer: 3 },
-  { id: 38, question: "ஏக்-லா-சப்பெல், ரொப்போ, லைபாச், விலா பிறாங்கா, வெறௌனா — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["ஏக்-லா-சப்பெல்", "ரொப்போ", "லைபாச்", "விலா பிறாங்கா", "வெறௌனா"], answer: 4 },
-  { id: 39, question: "லொயிட் ஜோர்ஜ், கிளிமென்சோ, வூட்றௌ வில்சன், ஒர்லாண்டோ, ஷரூஸ்வெல்ற் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["லொயிட் ஜோர்ஜ்", "கிளிமென்சோ", "வூட்றௌ வில்சன்", "ஒர்லாண்டோ", "ஷரூஸ்வெல்ற்"], answer: 5 },
-  { id: 40, question: "பிரித்தானிய பொதுநலவாயம், உலக சுகாதார ஸ்தாபனம், NATO, வார்ஸோ ஒப்பந்தம், ஐரோப்பிய ஒன்றியம் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["பிரித்தானிய பொதுநலவாயம்", "உலக சுகாதார ஸ்தாபனம்", "NATO", "வார்ஸோ ஒப்பந்தம்", "ஐரோப்பிய ஒன்றியம்"], answer: 2 },
-  { id: 41, question: "மர்மரா, ஏஜியன், ஆட்ரியாற்றிக், ஆட்டிக், போல்டிக் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["மர்மரா", "ஏஜியன்", "ஆட்ரியாற்றிக்", "ஆட்டிக்", "போல்டிக்"], answer: 4 },
-  { id: 42, question: "ஸ்பாட்டா, கோரிந்த், அதென்ஸ், மிலெடஸ், கோல் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["ஸ்பாட்டா", "கோரிந்த்", "அதென்ஸ்", "மிலெடஸ்", "கோல்"], answer: 5 },
-  { id: 43, question: "அகடமி, லைசியம், கொலோசியம், ஒக்ஸ்போட், கேம்பிரிட்ஜ் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["அகடமி", "லைசியம்", "கொலோசியம்", "ஒக்ஸ்போட்", "கேம்பிரிட்ஜ்"], answer: 3 },
-  { id: 44, question: "தொலமி, வெர்ஜில், ஹெராஸ், ஒவிட், ஜுவெனஸ் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["தொலமி", "வெர்ஜில்", "ஹெராஸ்", "ஒவிட்", "ஜுவெனஸ்"], answer: 1 },
-  { id: 45, question: "தைபீரியஸ், குளோடியஸ், ட்ராஜன், மார்க்கஸ் அவூறேலியஸ், சார்ளிமேன் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["தைபீரியஸ்", "குளோடியஸ்", "ட்ராஜன்", "மார்க்கஸ் அவூறேலியஸ்", "சார்ளிமேன்"], answer: 5 },
-  { id: 46, question: "தியூடர், பூர்போன், ஸ்ருவர்ட், ஹனோவர், வின்ட்சர் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["தியூடர்", "பூர்போன்", "ஸ்ருவர்ட்", "ஹனோவர்", "வின்ட்சர்"], answer: 2 },
-  { id: 47, question: "முதலாம் ஜேம்ஸ், முதலாம் சார்ள்ஸ், ஒலிவர் குரோம்வெல், இரண்டாம் சார்ள்ஸ், இரண்டாம் ஜேம்ஸ் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["முதலாம் ஜேம்ஸ்", "முதலாம் சார்ள்ஸ்", "ஒலிவர் குரோம்வெல்", "இரண்டாம் சார்ள்ஸ்", "இரண்டாம் ஜேம்ஸ்"], answer: 3 },
-  { id: 48, question: "சார்ள்ஸ் கலோன், அபோசியஸ், மிரபோ, ஜீன் போல் மராத், ஜோர்ஜ் ஜக் டன்ரன் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["சார்ள்ஸ் கலோன்", "அபோசியஸ்", "மிரபோ", "ஜீன் போல் மராத்", "ஜோர்ஜ் ஜக் டன்ரன்"], answer: 1 },
-  { id: 49, question: "முதலாம் சார் அலெக்சான்டர், பதினெட்டாம் லூயி, கிளமென்ஸ் வொன் மெற்றர்ணின், காசல்றீ, கால் பொன் ஹாடென் பேக் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["முதலாம் சார் அலெக்சான்டர்", "பதினெட்டாம் லூயி", "கிளமென்ஸ் வொன் மெற்றர்ணின்", "காசல்றீ", "கால் பொன் ஹாடென் பேக்"], answer: 2 },
-  { id: 50, question: "அயிலா ஷப்பெல் காங்கிரஸ், ட்ரோபோ காங்கிரஸ், லைபக் காங்கிரஸ், வெரோனா காங்கிரஸ், பேர்ளின் காங்கிரஸ் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["அயிலா ஷப்பெல் காங்கிரஸ்", "ட்ரோபோ காங்கிரஸ்", "லைபக் காங்கிரஸ்", "வெரோனா காங்கிரஸ்", "பேர்ளின் காங்கிரஸ்"], answer: 5 },
-  { id: 51, question: "தேம்ஸ், எல்ப், டான்சிக், விஸ்ரியூலா, போ — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["தேம்ஸ்", "எல்ப்", "டான்சிக்", "விஸ்ரியூலா", "போ"], answer: 3 },
-  { id: 52, question: "தீப்ஸ், மெகாரா, டெல்பி, ஆர்கோஸ், பொம்பெய் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["தீப்ஸ்", "மெகாரா", "டெல்பி", "ஆர்கோஸ்", "பொம்பெய்"], answer: 5 },
-  { id: 53, question: "அக்ரோபொலிஸ், பொலொக்ஞா, பாரிஸ், ஒக்ஸ்போட், பாதுவா — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["அக்ரோபொலிஸ்", "பொலொக்ஞா", "பாரிஸ்", "ஒக்ஸ்போட்", "பாதுவா"], answer: 1 },
-  { id: 54, question: "ஈஸ்கிலிஸ், செபோக்லிஸ், யூரிபிடிஸ், தஸிடஸ், அரிஸ்டோபெனிஸ் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["ஈஸ்கிலிஸ்", "செபோக்லிஸ்", "யூரிபிடிஸ்", "தஸிடஸ்", "அரிஸ்டோபெனிஸ்"], answer: 4 },
-  { id: 55, question: "மினோவன், ஒஸ்ட்ரோகோத், ஆங்கிலோ சக்சன், லொம்பாட்ஸ், பிராங்க்ஸ் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["மினோவன்", "ஒஸ்ட்ரோகோத்", "ஆங்கிலோ சக்சன்", "லொம்பாட்ஸ்", "பிராங்க்ஸ்"], answer: 1 },
-  { id: 56, question: "நிக்கலஸ் கொபர்ணிகஸ், பிரான்சிஸ்கோ பிசாரோ, கலிலியோ கலிலி, ஜொஹன்னஸ் கெப்லர், ஐசக் நியூட்டன் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["நிக்கலஸ் கொபர்ணிகஸ்", "பிரான்சிஸ்கோ பிசாரோ", "கலிலியோ கலிலி", "ஜொஹன்னஸ் கெப்லர்", "ஐசக் நியூட்டன்"], answer: 2 },
-  { id: 57, question: "பொஹிமியன் காலம், டெனிஷ் காலம், ஜெர்மன் காலம், சுவீடிஸ் காலம், பிரான்சிய காலம் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["பொஹிமியன் காலம்", "டெனிஷ் காலம்", "ஜெர்மன் காலம்", "சுவீடிஸ் காலம்", "பிரான்சிய காலம்"], answer: 3 },
-  { id: 58, question: "மகா பிரடெரிக், லூயி பிலிப், மகா கதரீன், மரியா தெரேஸா, இரண்டாம் ஜோசப் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["மகா பிரடெரிக்", "லூயி பிலிப்", "மகா கதரீன்", "மரியா தெரேஸா", "இரண்டாம் ஜோசப்"], answer: 2 },
-  { id: 59, question: "கோர்சிகா, சிசிலி, எல்பா, புனித ஹெலெனா, குரோஷியா — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["கோர்சிகா", "சிசிலி", "எல்பா", "புனித ஹெலெனா", "குரோஷியா"], answer: 5 },
-  { id: 60, question: "லொயிட் ஜோர்ஜ், ஜோர்ஜ் கிளமென்சோ, விக்ரோறியா ஓர்லன்ட்டோ, ஜோசப் ஸ்ராலின், வூட்ரோ வில்சன் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["லொயிட் ஜோர்ஜ்", "ஜோர்ஜ் கிளமென்சோ", "விக்ரோறியா ஓர்லன்ட்டோ", "ஜோசப் ஸ்ராலின்", "வூட்ரோ வில்சன்"], answer: 4 },
-  { id: 61, question: "பிரனீஸ், அப்பலாச்சியன், அல்ப்ஸ், அப்பினைன்ஸ், காக்கஸஸ் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["பிரனீஸ்", "அப்பலாச்சியன்", "அல்ப்ஸ்", "அப்பினைன்ஸ்", "காக்கஸஸ்"], answer: 2 },
-  { id: 62, question: "முடியாட்சி, பிரபுக்கள் ஆட்சி, குழு ஆட்சி, ஜனநாயக ஆட்சி, குருமார் ஆட்சி — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["முடியாட்சி", "பிரபுக்கள் ஆட்சி", "குழு ஆட்சி", "ஜனநாயக ஆட்சி", "குருமார் ஆட்சி"], answer: 5 },
-  { id: 63, question: "அனெக்சிமன்டர், சோலோன், பிசிஸ்ராடஸ், கிளிஸ்தனீஸ், பெரிக்ளிஸ் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["அனெக்சிமன்டர்", "சோலோன்", "பிசிஸ்ராடஸ்", "கிளிஸ்தனீஸ்", "பெரிக்ளிஸ்"], answer: 1 },
-  { id: 64, question: "ஹெரடோடஸ், துசித்தீஸ், பொம்பே, லிவி, தசிடஸ் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["ஹெரடோடஸ்", "துசித்தீஸ்", "பொம்பே", "லிவி", "தசிடஸ்"], answer: 3 },
-  { id: 65, question: "ஹொரஸ், செனகா, ஒவிட், தொலமி, ஜுவெனல் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["ஹொரஸ்", "செனகா", "ஒவிட்", "தொலமி", "ஜுவெனல்"], answer: 4 },
-  { id: 66, question: "மஸசியோ, சன்ரோ பொட்டி செலி, லியனாடோ டாவின்சி, ராபாயேல், வில்லியம் ஹார்வே — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["மஸசியோ", "சன்ரோ பொட்டி செலி", "லியனாடோ டாவின்சி", "ராபாயேல்", "வில்லியம் ஹார்வே"], answer: 5 },
-  { id: 67, question: "வூல்சி, சலி, ரிச்சலியூ, மசரின், கோல்பெயார் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["வூல்சி", "சலி", "ரிச்சலியூ", "மசரின்", "கோல்பெயார்"], answer: 1 },
-  { id: 68, question: "ஜோர்ஜ் வாஷிங்டன், ஜோன் அடம்ஸ், தோமஸ் ஜெபர்சன், வில்லியம் பிற், அலெக்சாந்தர் ஹமில்டன் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["ஜோர்ஜ் வாஷிங்டன்", "ஜோன் அடம்ஸ்", "தோமஸ் ஜெபர்சன்", "வில்லியம் பிற்", "அலெக்சாந்தர் ஹமில்டன்"], answer: 4 },
-  { id: 69, question: "கம்போ போர்மியோ உடன்படிக்கை, லுனெவில் உடன்படிக்கை, ஏமியன்ஸ் உடன்படிக்கை, ரில்சிற் உடன்படிக்கை, பிரஸ்ட் லிடொட்ஸ்க் உடன்படிக்கை — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["கம்போ போர்மியோ உடன்படிக்கை", "லுனெவில் உடன்படிக்கை", "ஏமியன்ஸ் உடன்படிக்கை", "ரில்சிற் உடன்படிக்கை", "பிரஸ்ட் லிடொட்ஸ்க் உடன்படிக்கை"], answer: 5 },
-  { id: 70, question: "தேசிய சங்கம், பிரித்தானிய பொதுநலவாயம், NATO, வார்சோ ஒப்பந்தம், ஐரோப்பிய ஒன்றியம் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["தேசிய சங்கம்", "பிரித்தானிய பொதுநலவாயம்", "NATO", "வார்சோ ஒப்பந்தம்", "ஐரோப்பிய ஒன்றியம்"], answer: 1 },
-  { id: 71, question: "சமோஸ், டீலோஸ், லெஸ்போஸ், பார்தினோன், மைசினி — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["சமோஸ்", "டீலோஸ்", "லெஸ்போஸ்", "பார்தினோன்", "மைசினி"], answer: 4 },
-  { id: 72, question: "தேலீஸ், அனெக்சிமீனீஸ், இடிபஸ், பைதகரஸ், டிமோகிறடஸ் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["தேலீஸ்", "அனெக்சிமீனீஸ்", "இடிபஸ்", "பைதகரஸ்", "டிமோகிறடஸ்"], answer: 3 },
-  { id: 73, question: "பெரிக்லீஸ், ஓகஸ்தஸ், கலிகியூலா, நீரோ, ஹாட்ரியன் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["பெரிக்லீஸ்", "ஓகஸ்தஸ்", "கலிகியூலா", "நீரோ", "ஹாட்ரியன்"], answer: 1 },
-  { id: 74, question: "சலர்னோ, கொலோசியம், பொலோக்ஞா, பரிஸ், பாதுவா — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["சலர்னோ", "கொலோசியம்", "பொலோக்ஞா", "பரிஸ்", "பாதுவா"], answer: 2 },
-  { id: 75, question: "பெல்கிறேட், புச்சாரெஸ்ட், புடாபெஸ்ற், வோர்சோ, கோகேசஸ் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["பெல்கிறேட்", "புச்சாரெஸ்ட்", "புடாபெஸ்ற்", "வோர்சோ", "கோகேசஸ்"], answer: 5 },
-  { id: 76, question: "பெரஸ்டர் ஜோன், மதியாஸ், நான்காம் கிறிஸ்தியன், வொலன்ஸ்ரைன், குஸ்டவூஸ் அடோல்பஸ் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["பெரஸ்டர் ஜோன்", "மதியாஸ்", "நான்காம் கிறிஸ்தியன்", "வொலன்ஸ்ரைன்", "குஸ்டவூஸ் அடோல்பஸ்"], answer: 1 },
-  { id: 77, question: "முதலாம் சார்ள்ஸ், பதினாறாம் லூயி, சார்ள்ஸ் அல்பேர்ட், இரண்டாம் சார் அலெக்சாந்தர், இரண்டாம் சார் நிகொலஸ் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["முதலாம் சார்ள்ஸ்", "பதினாறாம் லூயி", "சார்ள்ஸ் அல்பேர்ட்", "இரண்டாம் சார் அலெக்சாந்தர்", "இரண்டாம் சார் நிகொலஸ்"], answer: 3 },
-  { id: 78, question: "இங்கிலாந்து, வேல்ஸ், ஸ்கொட்லாந்து, கிறீன்லாந்து, வட அயர்லாந்து — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["இங்கிலாந்து", "வேல்ஸ்", "ஸ்கொட்லாந்து", "கிறீன்லாந்து", "வட அயர்லாந்து"], answer: 4 },
-  { id: 79, question: "றொபேட் வால்போல், றொபேட் ஸ்ஷரூவர்ட் காசல்றீ, ஹென்றி பாமஸ்டன், பெஞ்சமின் டிஸ்ரேலி, வில்லியம் கிளாட்ஸ்டன் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["றொபேட் வால்போல்", "றொபேட் ஸ்ஷரூவர்ட் காசல்றீ", "ஹென்றி பாமஸ்டன்", "பெஞ்சமின் டிஸ்ரேலி", "வில்லியம் கிளாட்ஸ்டன்"], answer: 2 },
-  { id: 80, question: "சர்வதேச நீதிமன்றம், உலக சுகாதார தாபனம், உலக வர்த்தகத் தாபனம், உலக உணவூ நிகழ்ச்சித்திட்டம், ஐரோப்பிய பொருளாதார சமூகம் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["சர்வதேச நீதிமன்றம்", "உலக சுகாதார தாபனம்", "உலக வர்த்தகத் தாபனம்", "உலக உணவூ நிகழ்ச்சித்திட்டம்", "ஐரோப்பிய பொருளாதார சமூகம்"], answer: 5 },
-  { id: 81, question: "பால்டிக், அட்ரியாற்றிக், ஆட்டிக், கஸ்பியன், ஏஜியன் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["பால்டிக்", "அட்ரியாற்றிக்", "ஆட்டிக்", "கஸ்பியன்", "ஏஜியன்"], answer: 3 },
-  { id: 82, question: "லிடியா, அதென்ஸ், ஸ்பாட்டா, கொரிந்த, மிலேடஸ் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["லிடியா", "அதென்ஸ்", "ஸ்பாட்டா", "கொரிந்த", "மிலேடஸ்"], answer: 1 },
-  { id: 83, question: "ஈஸ்கிலஸ், சொபொக்ளிஸ், யூரிபிடிஸ், அரிஸ்ரோபனிஸ், சோக்கிரடீஸ் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["ஈஸ்கிலஸ்", "சொபொக்ளிஸ்", "யூரிபிடிஸ்", "அரிஸ்ரோபனிஸ்", "சோக்கிரடீஸ்"], answer: 4 },
-  { id: 84, question: "மினோவன், தொரிக், கொரிந்தியன், ரோமனெஸ்க், கோதிக் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["மினோவன்", "தொரிக்", "கொரிந்தியன்", "ரோமனெஸ்க்", "கோதிக்"], answer: 1 },
-  { id: 85, question: "ஜுபிட்டர், சியூஸ், மினெர்வா, வீனஸ், நெப்டியூன் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["ஜுபிட்டர்", "சியூஸ்", "மினெர்வா", "வீனஸ்", "நெப்டியூன்"], answer: 2 },
-  { id: 86, question: "டேசியஸ், வலேரியன், டயக்லீஷியன், கொன்ஸ்ரன்ரைன், பீட்டர் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["டேசியஸ்", "வலேரியன்", "டயக்லீஷியன்", "கொன்ஸ்ரன்ரைன்", "பீட்டர்"], answer: 5 },
-  { id: 87, question: "ஒக்ஸ்போட், கேம்பிரிட்ஜ், லூவர், ஹைடல்பேர்க், விட்டன்பேர்க் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["ஒக்ஸ்போட்", "கேம்பிரிட்ஜ்", "லூவர்", "ஹைடல்பேர்க்", "விட்டன்பேர்க்"], answer: 3 },
-  { id: 88, question: "பெட்ராக், லொரென்சோ வல்லா, நிக்கொலோ மக்கியவல்லி, மைக்கலாஞ்சலோ, பிரான்ஸெஸ்கோ கீசியாடினி — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["பெட்ராக்", "லொரென்சோ வல்லா", "நிக்கொலோ மக்கியவல்லி", "மைக்கலாஞ்சலோ", "பிரான்ஸெஸ்கோ கீசியாடினி"], answer: 4 },
-  { id: 89, question: "ஜோன் லொக், அடம் ஸ்மித், ஜெரமி பெந்தம், ஜோன் ஸ்ருவர்ட் மில், டேவிட் ரிக்கார்டோ — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["ஜோன் லொக்", "அடம் ஸ்மித்", "ஜெரமி பெந்தம்", "ஜோன் ஸ்ருவர்ட் மில்", "டேவிட் ரிக்கார்டோ"], answer: 1 },
-  { id: 90, question: "விட்டோரியோ ஒலன்டோ, ஓட்டோ வொன் பிஸ்மார்க், லொயிட் ஜோர்ஜ், ஜோர்ஜ் கிளமென்சோ, வூட்ரோ வில்சன் — பொருந்தாததைத் தேர்ந்தெடுக்கவும்.", options: ["விட்டோரியோ ஒலன்டோ", "ஓட்டோ வொன் பிஸ்மார்க்", "லொயிட் ஜோர்ஜ்", "ஜோர்ஜ் கிளமென்சோ", "வூட்ரோ வில்சன்"], answer: 2 },
-];
+  <div id="quiz-container">
+    <div id="timer">Time left: <span id="time">--:--</span></div>
+    <form id="quizForm"></form>
+    <button id="submitBtn">Submit</button>
+    <div id="result"></div>
+    <button id="retryBtn" style="display:none;">Try Again</button>
+  </div>
 
-const EXAM_SIZE = 20;
-const EXAM_TIME_SECONDS = 10 * 60;
-const MARKS_PER_QUESTION = 5;
+  <script>
+    const questions = [
+      // Importance of Computers
+      {q:"Computers can get tired after performing tasks for a long time.",a:false},
+      {q:"The three basic functions of a computer are input, process, and output.",a:true},
+      {q:"A computer can perform billions of tasks in a second.",a:true},
+      {q:"Computers always make decisions on their own without instructions.",a:false},
+      {q:"Computers produce consistent output when the same input is given.",a:true},
+      {q:"The initial cost of a computer is low, but maintenance cost is very high.",a:false},
+      // Devices with Embedded Computers
+      {q:"Washing machines, mobile phones, and modern cars use embedded computer systems.",a:true},
+      {q:"Embedded computer systems can be seen only in schools.",a:false},
+      {q:"Smart televisions are examples of devices with embedded computers.",a:true},
+      // Components of a Computer
+      {q:"Input devices are used to enter data and instructions into a computer.",a:true},
+      {q:"A printer is an example of an input device.",a:false},
+      {q:"The CPU controls the computer and processes data according to instructions.",a:true},
+      {q:"RAM is also called the primary memory.",a:true},
+      {q:"Storage devices are used to store data permanently.",a:true},
+      {q:"A router is an example of a communication device.",a:true},
+      {q:"The CPU can be seen outside the system unit.",a:false},
+      // Importance of Software
+      {q:"Software refers to physical parts of the computer that can be touched.",a:false},
+      {q:"MS Word is an example of word processing software.",a:true},
+      {q:"A user is the person who operates the computer.",a:true},
+      {q:"Hardware refers to programmes and instructions.",a:false},
+      {q:"Video editing software is used to prepare documents.",a:false},
+      // Application of Computers
+      {q:"Computers are used in schools to simplify office work and learning.",a:true},
+      {q:"Internet helps students obtain additional knowledge related to subjects.",a:true},
+      {q:"ATMs are used in banks to deposit and withdraw money.",a:true},
+      {q:"Internet banking is an outdated method in banking.",a:false},
+      {q:"Digital thermometers are examples of embedded computer devices used in hospitals.",a:true},
+      {q:"Computers are not used in operation theatres.",a:false},
+      {q:"Robotic technology is a modern improvement in factories.",a:true},
+      {q:"Embedded computer devices are used in agriculture for harvesting and water supply.",a:true},
+      // Summary
+      {q:"The main tasks of a computer are input, processing, and output.",a:true},
+      {q:"Software is not necessary for a computer to perform tasks.",a:false},
+      {q:"Smartphones and washing machines are examples of embedded computer systems.",a:true}
+    ];
 
-function shuffle(array) {
-  const copied = [...array];
-  for (let i = copied.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copied[i], copied[j]] = [copied[j], copied[i]];
-  }
-  return copied;
-}
+    const startBtn = document.getElementById("startBtn");
+    const quizContainer = document.getElementById("quiz-container");
+    const quizForm = document.getElementById("quizForm");
+    const submitBtn = document.getElementById("submitBtn");
+    const resultDiv = document.getElementById("result");
+    const retryBtn = document.getElementById("retryBtn");
+    const timeSpan = document.getElementById("time");
 
-function formatTime(totalSeconds) {
-  const minutes = Math.floor(totalSeconds / 60)
-    .toString()
-    .padStart(2, "0");
-  const seconds = (totalSeconds % 60).toString().padStart(2, "0");
-  return `${minutes}:${seconds}`;
-}
+    let timer, timeLeft = 3 * 60; // 3 minutes
 
-export default function TamilOnlineExamApp() {
-  const [phase, setPhase] = useState("start");
-  const [examQuestions, setExamQuestions] = useState([]);
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [answers, setAnswers] = useState({});
-  const [timeLeft, setTimeLeft] = useState(EXAM_TIME_SECONDS);
-  const [result, setResult] = useState(null);
+    function startQuiz() {
+      startBtn.style.display = "none";
+      quizContainer.style.display = "block";
+      quizForm.innerHTML = "";
+      resultDiv.innerHTML = "";
+      retryBtn.style.display = "none";
 
-  const currentQuestion = examQuestions[currentIndex];
-  const answeredCount = Object.keys(answers).length;
-  const progressValue = examQuestions.length ? (answeredCount / examQuestions.length) * 100 : 0;
-
-  useEffect(() => {
-    if (phase !== "exam") return;
-    if (timeLeft <= 0) {
-      finishExam();
-      return;
-    }
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => prev - 1);
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [phase, timeLeft]);
-
-  const startExam = () => {
-    const selected = shuffle(QUESTION_BANK).slice(0, EXAM_SIZE);
-    setExamQuestions(selected);
-    setCurrentIndex(0);
-    setAnswers({});
-    setTimeLeft(EXAM_TIME_SECONDS);
-    setResult(null);
-    setPhase("exam");
-  };
-
-  const finishExam = () => {
-    const correctAnswers = examQuestions.filter((q) => answers[q.id] === q.answer).length;
-    const wrongAnswers = examQuestions.filter((q) => answers[q.id] && answers[q.id] !== q.answer).length;
-    const unanswered = examQuestions.length - Object.keys(answers).length;
-    const marks = correctAnswers * MARKS_PER_QUESTION;
-
-    setResult({
-      total: examQuestions.length,
-      correctAnswers,
-      wrongAnswers,
-      unanswered,
-      marks,
-      maxMarks: examQuestions.length * MARKS_PER_QUESTION,
-    });
-    setPhase("result");
-  };
-
-  const handleSelectAnswer = (optionIndex) => {
-    const selectedOption = optionIndex + 1;
-    const updatedAnswers = {
-      ...answers,
-      [currentQuestion.id]: selectedOption,
-    };
-    setAnswers(updatedAnswers);
-
-    const isLastQuestion = currentIndex === examQuestions.length - 1;
-    const willAnsweredCount = Object.keys(updatedAnswers).length;
-
-    if (willAnsweredCount === examQuestions.length) {
-      const correctAnswers = examQuestions.filter((q) => updatedAnswers[q.id] === q.answer).length;
-      const wrongAnswers = examQuestions.filter((q) => updatedAnswers[q.id] && updatedAnswers[q.id] !== q.answer).length;
-      const unanswered = examQuestions.length - Object.keys(updatedAnswers).length;
-      const marks = correctAnswers * MARKS_PER_QUESTION;
-
-      setResult({
-        total: examQuestions.length,
-        correctAnswers,
-        wrongAnswers,
-        unanswered,
-        marks,
-        maxMarks: examQuestions.length * MARKS_PER_QUESTION,
+      questions.forEach((q, i) => {
+        const div = document.createElement("div");
+        div.className = "question";
+        div.innerHTML = `<p>${i+1}. ${q.q}</p>
+          <div class="options">
+            <label><input type="radio" name="q${i}" value="true"> True</label>
+            <label><input type="radio" name="q${i}" value="false"> False</label>
+          </div>`;
+        quizForm.appendChild(div);
       });
-      setPhase("result");
-      return;
+
+      timeLeft = 3 * 60;
+      updateTimer();
+      timer = setInterval(updateTimer, 1000);
     }
 
-    if (!isLastQuestion) {
-      setCurrentIndex((prev) => prev + 1);
+    function updateTimer() {
+      let minutes = Math.floor(timeLeft / 60);
+      let seconds = timeLeft % 60;
+      timeSpan.textContent = `${minutes}:${seconds.toString().padStart(2,"0")}`;
+      if (timeLeft <= 0) {
+        clearInterval(timer);
+        submitQuiz();
+      }
+      timeLeft--;
     }
-  };
 
-  const closeApp = () => {
-    if (typeof window !== "undefined") {
-      window.close();
-      setPhase("closed");
+    function submitQuiz() {
+      clearInterval(timer);
+      let score = 0;
+      resultDiv.innerHTML = "";
+      questions.forEach((q, i) => {
+        const selected = quizForm.querySelector(`input[name="q${i}"]:checked`);
+        const userAns = selected ? (selected.value === "true") : null;
+        const correct = q.a;
+        if (userAns === correct) {
+          score++;
+          resultDiv.innerHTML += `<p class="correct">${i+1}. Correct</p>`;
+        } else {
+          resultDiv.innerHTML += `<p class="wrong">${i+1}. Wrong (Correct: ${correct})</p>`;
+        }
+      });
+      resultDiv.innerHTML += `<h3>Your Score: ${score}/${questions.length}</h3>`;
+      retryBtn.style.display = "inline-block";
     }
-  };
 
-  if (phase === "closed") {
-    return (
-      <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-6">
-        <Card className="max-w-xl w-full rounded-3xl shadow-2xl border-0 bg-white/10 backdrop-blur">
-          <CardContent className="p-10 text-center space-y-4">
-            <h2 className="text-3xl font-bold">Exam Closed</h2>
-            <p className="text-slate-200">Window close support இல்லையெனில் இந்த tab-ஐ manually close செய்யலாம்.</p>
-            <Button onClick={startExam} className="rounded-2xl px-6">Start Again</Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  if (phase === "start") {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 text-white flex items-center justify-center p-6">
-        <Card className="max-w-3xl w-full rounded-3xl shadow-2xl border-0 bg-white/10 backdrop-blur">
-          <CardHeader className="pb-4">
-            <div className="flex items-center justify-between gap-4 flex-wrap">
-              <Badge className="rounded-full px-4 py-1 text-sm">Online Examination</Badge>
-              <Badge variant="secondary" className="rounded-full px-4 py-1 text-sm bg-white/20 text-white">90 Questions Bank</Badge>
-            </div>
-            <CardTitle className="text-3xl md:text-4xl font-bold leading-tight">
-              Tamil History / General Knowledge Online Exam
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6 text-slate-100">
-            <div className="grid md:grid-cols-3 gap-4">
-              <div className="rounded-2xl bg-white/10 p-5">
-                <div className="text-sm opacity-80">Random Questions</div>
-                <div className="text-2xl font-bold">20</div>
-              </div>
-              <div className="rounded-2xl bg-white/10 p-5">
-                <div className="text-sm opacity-80">Time Limit</div>
-                <div className="text-2xl font-bold">10 Minutes</div>
-              </div>
-              <div className="rounded-2xl bg-white/10 p-5">
-                <div className="text-sm opacity-80">Full Marks</div>
-                <div className="text-2xl font-bold">100</div>
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-white/10 bg-black/20 p-5 space-y-3">
-              <div className="flex items-start gap-3">
-                <AlertCircle className="mt-1 h-5 w-5" />
-                <div>
-                  <h3 className="font-semibold text-lg">Instructions</h3>
-                  <ul className="list-disc pl-5 mt-2 space-y-1 text-sm md:text-base text-slate-200">
-                    <li>"Start the Exam" அழுத்தும் போது 90 கேள்விகளில் இருந்து random 20 கேள்விகள் தேர்வு செய்யப்படும்.</li>
-                    <li>ஒவ்வொரு சரியான பதிலுக்கும் 5 marks. 20/20 என்றால் 100 marks.</li>
-                    <li>Answer select செய்தவுடன் அடுத்த கேள்விக்கு செல்லும்.</li>
-                    <li>Forward / Backward பயன்படுத்தி பதில்களை மாற்றலாம்.</li>
-                    <li>10 நிமிட timer முடிந்தவுடன் result page தானாக வரும்.</li>
-                    <li>20 கேள்விகளுக்கும் answer கொடுத்தவுடன் exam முடிந்து marks காட்டப்படும்.</li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex gap-3 flex-wrap">
-              <Button onClick={startExam} size="lg" className="rounded-2xl px-8 py-6 text-base">
-                <Play className="mr-2 h-5 w-5" />
-                Start the Exam
-              </Button>
-              <Button onClick={closeApp} variant="outline" size="lg" className="rounded-2xl px-8 py-6 text-base border-white/30 bg-transparent text-white hover:bg-white/10">
-                <X className="mr-2 h-5 w-5" />
-                Closed
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  if (phase === "result" && result) {
-    const percentage = Math.round((result.marks / result.maxMarks) * 100);
-
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-emerald-950 via-slate-900 to-slate-950 text-white flex items-center justify-center p-6">
-        <Card className="max-w-3xl w-full rounded-3xl shadow-2xl border-0 bg-white/10 backdrop-blur">
-          <CardHeader>
-            <div className="flex items-center gap-3">
-              <Trophy className="h-8 w-8" />
-              <CardTitle className="text-3xl md:text-4xl font-bold">Exam Result</CardTitle>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="rounded-2xl bg-white/10 p-5">
-                <div className="text-sm text-slate-300">Marks</div>
-                <div className="text-3xl font-bold">{result.marks}/{result.maxMarks}</div>
-              </div>
-              <div className="rounded-2xl bg-white/10 p-5">
-                <div className="text-sm text-slate-300">Correct</div>
-                <div className="text-3xl font-bold">{result.correctAnswers}</div>
-              </div>
-              <div className="rounded-2xl bg-white/10 p-5">
-                <div className="text-sm text-slate-300">Wrong</div>
-                <div className="text-3xl font-bold">{result.wrongAnswers}</div>
-              </div>
-              <div className="rounded-2xl bg-white/10 p-5">
-                <div className="text-sm text-slate-300">Unanswered</div>
-                <div className="text-3xl font-bold">{result.unanswered}</div>
-              </div>
-            </div>
-
-            <div className="rounded-2xl bg-black/20 p-6">
-              <div className="flex items-center justify-between gap-4 flex-wrap">
-                <div>
-                  <div className="text-slate-300">Percentage</div>
-                  <div className="text-4xl font-bold">{percentage}%</div>
-                </div>
-                <div className="text-sm text-slate-200">
-                  ஒவ்வொரு சரியான பதிலும் = {MARKS_PER_QUESTION} marks
-                </div>
-              </div>
-            </div>
-
-            <div className="flex gap-3 flex-wrap">
-              <Button onClick={startExam} size="lg" className="rounded-2xl px-8 py-6 text-base">
-                <RotateCcw className="mr-2 h-5 w-5" />
-                Start Again
-              </Button>
-              <Button onClick={closeApp} variant="outline" size="lg" className="rounded-2xl px-8 py-6 text-base border-white/30 bg-transparent text-white hover:bg-white/10">
-                <X className="mr-2 h-5 w-5" />
-                Closed
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  return (
-    <div className="min-h-screen bg-slate-100 p-4 md:p-8">
-      <div className="max-w-6xl mx-auto grid lg:grid-cols-[1fr_320px] gap-6">
-        <Card className="rounded-3xl shadow-xl border-0">
-          <CardHeader className="pb-2">
-            <div className="flex items-center justify-between gap-3 flex-wrap">
-              <div>
-                <div className="text-sm text-slate-500">Question {currentIndex + 1} of {examQuestions.length}</div>
-                <CardTitle className="text-2xl md:text-3xl font-bold leading-snug mt-2">
-                  {currentQuestion?.question}
-                </CardTitle>
-              </div>
-              <Badge className={`rounded-full px-4 py-2 text-sm ${timeLeft <= 60 ? "bg-red-600" : "bg-slate-900"}`}>
-                <Clock3 className="mr-2 h-4 w-4" />
-                {formatTime(timeLeft)}
-              </Badge>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4 pt-4">
-            {currentQuestion?.options.map((option, index) => {
-              const isSelected = answers[currentQuestion.id] === index + 1;
-              return (
-                <button
-                  key={index}
-                  onClick={() => handleSelectAnswer(index)}
-                  className={`w-full text-left rounded-2xl border p-4 md:p-5 transition-all ${
-                    isSelected
-                      ? "border-slate-900 bg-slate-900 text-white shadow-lg"
-                      : "border-slate-200 bg-white hover:border-slate-400 hover:shadow-md"
-                  }`}
-                >
-                  <div className="flex items-start gap-4">
-                    <div className={`h-8 w-8 shrink-0 rounded-full flex items-center justify-center font-semibold ${isSelected ? "bg-white text-slate-900" : "bg-slate-100 text-slate-700"}`}>
-                      {index + 1}
-                    </div>
-                    <div className="text-base md:text-lg leading-relaxed">{option}</div>
-                  </div>
-                </button>
-              );
-            })}
-
-            <div className="flex items-center justify-between gap-3 pt-2 flex-wrap">
-              <Button
-                variant="outline"
-                onClick={() => setCurrentIndex((prev) => Math.max(prev - 1, 0))}
-                disabled={currentIndex === 0}
-                className="rounded-2xl"
-              >
-                <ChevronLeft className="mr-2 h-4 w-4" />
-                Previous
-              </Button>
-
-              <div className="flex gap-3 flex-wrap">
-                <Button
-                  variant="outline"
-                  onClick={() => setCurrentIndex((prev) => Math.min(prev + 1, examQuestions.length - 1))}
-                  disabled={currentIndex === examQuestions.length - 1}
-                  className="rounded-2xl"
-                >
-                  Next
-                  <ChevronRight className="ml-2 h-4 w-4" />
-                </Button>
-                <Button onClick={finishExam} className="rounded-2xl">Finish Exam</Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <div className="space-y-6">
-          <Card className="rounded-3xl shadow-xl border-0">
-            <CardHeader>
-              <CardTitle className="text-xl">Exam Status</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <div className="flex items-center justify-between text-sm text-slate-600 mb-2">
-                  <span>Answered</span>
-                  <span>{answeredCount}/{examQuestions.length}</span>
-                </div>
-                <Progress value={progressValue} className="h-3" />
-              </div>
-              <div className="grid grid-cols-2 gap-3 text-center">
-                <div className="rounded-2xl bg-slate-100 p-4">
-                  <div className="text-sm text-slate-500">Remaining</div>
-                  <div className="text-2xl font-bold">{examQuestions.length - answeredCount}</div>
-                </div>
-                <div className="rounded-2xl bg-slate-100 p-4">
-                  <div className="text-sm text-slate-500">Time Left</div>
-                  <div className={`text-2xl font-bold ${timeLeft <= 60 ? "text-red-600" : "text-slate-900"}`}>{formatTime(timeLeft)}</div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="rounded-3xl shadow-xl border-0">
-            <CardHeader>
-              <CardTitle className="text-xl">Question Navigator</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-5 gap-2">
-                {examQuestions.map((q, idx) => {
-                  const answered = answers[q.id] !== undefined;
-                  const active = idx === currentIndex;
-                  return (
-                    <button
-                      key={q.id}
-                      onClick={() => setCurrentIndex(idx)}
-                      className={`h-11 rounded-xl text-sm font-semibold transition-all ${
-                        active
-                          ? "bg-slate-900 text-white"
-                          : answered
-                          ? "bg-emerald-100 text-emerald-700 border border-emerald-300"
-                          : "bg-slate-100 text-slate-700 border border-slate-200"
-                      }`}
-                    >
-                      {idx + 1}
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="mt-4 text-sm text-slate-600 space-y-1">
-                <div>Dark button = current question</div>
-                <div>Green button = answered question</div>
-                <div>Gray button = unanswered question</div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </div>
-  );
-}
+    startBtn.addEventListener("click", startQuiz);
+    submitBtn.addEventListener("click", submitQuiz);
+    retryBtn.addEventListener("click", () => {
+      startBtn.style.display = "inline-block";
+      quizContainer.style.display = "none";
+    });
+  </script>
+</body>
+</html>
